@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>냉장고 레시피 추천</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ── 상단 앱 바 ── -->
+  <div class="app-bar">
+    <span class="app-bar__title">🥕 냉장고 레시피</span>
+    <div class="app-bar__right">
+      <button class="app-bar__btn" id="mypage-btn">📚 레시피북</button>
+      <button class="app-bar__profile" id="profile-btn">
+        <span id="bar-icon">👤</span>
+        <span id="bar-name">프로필 설정</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ── 메인 콘텐츠 ── -->
+  <div class="container">
+    <header>
+      <h1>🥕 냉장고 레시피 추천</h1>
+      <p>냉장고 사진을 찍어 올리면 AI가 재료를 인식하고 레시피를 추천해 드려요</p>
+    </header>
+
+    <!-- 식이 제한 공지 (항상 표시) -->
+    <div id="dietary-notice" class="dietary-notice hidden"></div>
+
+    <!-- Step 1: 이미지 업로드 -->
+    <section class="card" id="upload-section">
+      <h2><span class="step-num">1</span> 냉장고 사진 업로드</h2>
+      <div class="drop-zone" id="drop-zone">
+        <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" hidden />
+        <div class="drop-zone__inner" id="drop-inner">
+          <span class="drop-icon">📷</span>
+          <p class="drop-text">사진을 여기에 드래그하거나<br /><strong>클릭하여 업로드</strong>하세요</p>
+          <p class="drop-hint">JPG · PNG · WEBP · 최대 10MB</p>
+        </div>
+        <img id="preview" class="preview hidden" alt="미리보기" />
+      </div>
+      <button class="btn btn-primary" id="analyze-btn" disabled>🔍 재료 분석하기</button>
+      <div class="spinner hidden" id="analyze-spinner">
+        <div class="spin"></div><span>AI가 재료를 분석하는 중...</span>
+      </div>
+      <div class="analyze-error hidden" id="analyze-error">
+        <div class="analyze-error__icon">⚠️</div>
+        <div class="analyze-error__body">
+          <strong id="analyze-error-title">이미지 분석 실패</strong>
+          <p id="analyze-error-msg"></p>
+          <p id="analyze-error-hint" class="analyze-error__hint"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 2: 재료 확인 -->
+    <section class="card hidden" id="ingredients-section">
+      <h2><span class="step-num">2</span> 인식된 재료 확인</h2>
+      <p class="desc" id="raw-desc"></p>
+      <div class="confidence-badge" id="confidence-badge"></div>
+      <div class="tag-area" id="tag-area"></div>
+      <div class="add-ingredient">
+        <input type="text" id="add-input" placeholder="재료 직접 추가..." maxlength="20" />
+        <button class="btn btn-secondary" id="add-btn">+ 추가</button>
+      </div>
+      <button class="btn btn-primary btn-large" id="recipe-btn">🍳 레시피 추천받기</button>
+    </section>
+
+    <!-- Step 3: 레시피 옵션 -->
+    <section class="card hidden" id="options-section">
+      <h2><span class="step-num">3</span> 레시피 옵션 선택</h2>
+      <div class="options-grid">
+        <div class="option-group">
+          <p class="option-label">👥 인분 수</p>
+          <div class="pill-group" data-key="servings">
+            <button class="pill active" data-val="1">1인분</button>
+            <button class="pill" data-val="2">2인분</button>
+            <button class="pill" data-val="4">4인분+</button>
+          </div>
+        </div>
+        <div class="option-group">
+          <p class="option-label">⚡ 난이도</p>
+          <div class="pill-group" data-key="difficulty">
+            <button class="pill active" data-val="easy">쉬움</button>
+            <button class="pill" data-val="medium">보통</button>
+            <button class="pill" data-val="hard">어려움</button>
+          </div>
+        </div>
+        <div class="option-group">
+          <p class="option-label">⏱ 조리 시간</p>
+          <div class="pill-group" data-key="max_time">
+            <button class="pill active" data-val="15">15분 이내</button>
+            <button class="pill" data-val="30">30분 이내</button>
+            <button class="pill" data-val="999">제한 없음</button>
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-large" id="generate-btn">✨ 레시피 생성하기</button>
+      <div class="spinner hidden" id="recipe-spinner">
+        <div class="spin"></div><span>AI가 레시피를 만드는 중...</span>
+      </div>
+    </section>
+
+    <!-- Step 4: 레시피 결과 -->
+    <section class="hidden" id="recipes-section">
+      <div class="recipes-header">
+        <h2>🍽 추천 레시피</h2>
+        <button class="btn btn-secondary btn-sm" id="regenerate-btn">🔄 다시 생성</button>
+      </div>
+      <div class="recipe-grid" id="recipe-grid"></div>
+    </section>
+  </div>
+
+  <!-- ── 마이페이지 패널 ── -->
+  <div class="panel-overlay hidden" id="panel-overlay"></div>
+  <aside class="mypage-panel hidden" id="mypage-panel">
+    <div class="mypage-panel__head">
+      <h2>📚 레시피북</h2>
+      <button class="panel-close" id="mypage-close">✕</button>
+    </div>
+
+    <div class="mypage-profile" id="mypage-profile">
+      <span class="mypage-profile__icon" id="mp-icon">👤</span>
+      <div class="mypage-profile__info">
+        <strong id="mp-name">-</strong>
+        <span id="mp-meta">저장된 레시피 0개</span>
+      </div>
+      <button class="btn btn-secondary btn-sm" id="edit-profile-btn">✏️ 수정</button>
+    </div>
+
+    <div class="mypage-controls">
+      <input type="text" class="search-input" id="mp-search" placeholder="🔍 레시피 검색..." />
+      <select class="sort-select" id="mp-sort">
+        <option value="savedAt">저장일순</option>
+        <option value="time">시간순</option>
+        <option value="diff">난이도순</option>
+      </select>
+    </div>
+
+    <div class="mypage-list" id="mypage-list">
+      <p class="empty-msg">저장된 레시피가 없습니다.<br/>레시피를 생성하고 💾 저장해보세요!</p>
+    </div>
+  </aside>
+
+  <!-- ── 레시피 상세 모달 ── -->
+  <div class="modal-overlay hidden" id="modal-overlay">
+    <div class="modal" id="modal">
+      <button class="modal-close" id="modal-close">✕</button>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ── 프로필 모달 ── -->
+  <div class="modal-overlay hidden" id="profile-modal-overlay">
+    <div class="modal profile-modal" id="profile-modal">
+      <div class="modal-body">
+        <h2 class="modal-title" id="profile-modal-title">👋 프로필 설정</h2>
+        <p class="modal-desc" id="profile-modal-desc">닉네임을 설정하고 레시피를 저장해보세요</p>
+
+        <div class="modal-section">
+          <h3>아이콘 선택</h3>
+          <div class="icon-picker" id="icon-picker">
+            <button class="icon-opt active" data-icon="👨‍🍳">👨‍🍳</button>
+            <button class="icon-opt" data-icon="👩‍🍳">👩‍🍳</button>
+            <button class="icon-opt" data-icon="🍳">🍳</button>
+            <button class="icon-opt" data-icon="🥘">🥘</button>
+            <button class="icon-opt" data-icon="🍱">🍱</button>
+            <button class="icon-opt" data-icon="🌮">🌮</button>
+            <button class="icon-opt" data-icon="🍜">🍜</button>
+            <button class="icon-opt" data-icon="🥗">🥗</button>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <h3>닉네임 <span style="color:#ff6b35">*</span></h3>
+          <input type="text" class="text-input" id="profile-nickname" placeholder="예: 요리왕철수" maxlength="12" />
+        </div>
+
+        <div class="modal-section">
+          <h3>식이 제한 (중복 선택 가능)</h3>
+          <div class="check-group">
+            <label class="check-item"><input type="checkbox" value="vegetarian" /> 🥦 채식주의</label>
+            <label class="check-item"><input type="checkbox" value="vegan" /> 🌱 비건</label>
+            <label class="check-item"><input type="checkbox" value="gluten_free" /> 🌾 글루텐 프리</label>
+            <label class="check-item"><input type="checkbox" value="dairy_free" /> 🥛 유제품 제한</label>
+            <label class="check-item"><input type="checkbox" value="no_peanut" /> 🥜 땅콩 알레르기</label>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <h3>선호 조리 시간</h3>
+          <div class="pill-group" id="profile-time-pills">
+            <button class="pill active" data-val="15">빠름 (15분)</button>
+            <button class="pill" data-val="30">보통 (30분)</button>
+            <button class="pill" data-val="999">여유</button>
+          </div>
+        </div>
+
+        <button class="modal-save-btn" id="profile-save-btn">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

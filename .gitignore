@@ -1,0 +1,28 @@
+﻿# 환경 변수 (절대 커밋 금지)
+.env
+.env.local
+.env.*.local
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Claude Code 내부 설정
+.claude/
+
+# 런타임 데이터 (사용자 프로필)
+data/
+
+# 테스트용 임시 이미지
+fridge-test.jpg
+
+# 스크린샷 (테스트 산출물)
+*.png
+
+# OS
+.DS_Store
+Thumbs.db
+Thumbs.db:encryptable
+*.txt
